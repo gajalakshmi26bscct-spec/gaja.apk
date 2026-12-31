@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../data/services/auth_service.dart';
 import '../navigation/app_shell.dart';
+import 'forgot_password_screen.dart';
 import 'registration_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -45,20 +46,6 @@ class _LoginScreenState extends State<LoginScreen> {
       _showMessage('Unable to sign in. Check your Firebase setup.');
     } finally {
       if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  Future<void> _forgotPassword() async {
-    final email = _emailController.text.trim();
-    if (email.isEmpty) {
-      _showMessage('Enter your email first.');
-      return;
-    }
-    try {
-      await _authService.sendPasswordReset(email);
-      _showMessage('Password reset email sent.');
-    } on FirebaseAuthException catch (error) {
-      _showMessage(_authError(error));
     }
   }
 
@@ -183,7 +170,11 @@ class _LoginScreenState extends State<LoginScreen> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: _forgotPassword,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ForgotPasswordScreen(),
+                    ),
+                  ),
                   child: const Text('Forgot password?'),
                 ),
               ),

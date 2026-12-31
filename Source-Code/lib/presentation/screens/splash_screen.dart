@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
+import '../navigation/app_shell.dart';
 import 'onboarding_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -42,10 +44,12 @@ class _SplashScreenState extends State<SplashScreen>
 
   void _openOnboarding() {
     if (!mounted) return;
+    final isSignedIn = FirebaseAuth.instance.currentUser != null;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 650),
-        pageBuilder: (_, animation, __) => const OnboardingScreen(),
+        pageBuilder: (_, animation, __) =>
+            isSignedIn ? const AppShell() : const OnboardingScreen(),
         transitionsBuilder: (_, animation, __, child) {
           return FadeTransition(
             opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
