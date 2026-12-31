@@ -10,6 +10,21 @@ flutter run            # Android device / emulator
 flutter build apk --release
 ```
 
+## Firebase setup
+
+1. Create an Android app in Firebase using package name `com.rationwise.app`.
+2. Download `google-services.json` and place it in `android/app/google-services.json`.
+3. Enable **Email/Password** authentication in Firebase Authentication.
+4. Create a Firestore database for registration profiles.
+5. Run:
+
+```powershell
+flutter pub get
+flutter run
+```
+
+Registration stores profile details in `users/{uid}` in Cloud Firestore.
+
 ## Starting a new project here
 
 If this folder is empty, scaffold the app in place:
