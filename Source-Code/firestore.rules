@@ -18,6 +18,14 @@ service cloud.firestore {
         && !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(['ownerUid', 'shopCode', 'verificationStatus']);
       allow delete: if false;
+      match /stockHistory/{updateId} {
+        allow read: if request.auth != null;
+        allow create:
+          if request.auth != null
+          && get(/databases/$(database)/documents/shops/$(shopCode)).data.ownerUid
+            == request.auth.uid;
+        allow update, delete: if false;
+      }
     }
   }
 }

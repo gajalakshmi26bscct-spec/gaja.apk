@@ -52,6 +52,12 @@ The stock screen includes rice, wheat, sugar, toor dal, moong dal, cooking oil
 and salt. Owners save quantities in Firestore, while zero quantities display as
 out of stock and low quantities display as low stock.
 
+## Stock update history
+
+Verified shop owners save quantities to `shops/{shopCode}.stock` and create a
+timestamped record in `shops/{shopCode}/stockHistory`. Member screens stream
+the latest shop stock and display its date and last update time.
+
 ## Starting a new project here
 
 If this folder is empty, scaffold the app in place:

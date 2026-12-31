@@ -65,6 +65,9 @@ class ShopManagementScreen extends StatefulWidget {
   State<ShopManagementScreen> createState() => _ShopManagementScreenState();
 }
 
+int quantityValue(TextEditingController controller) =>
+    int.tryParse(controller.text.trim()) ?? 0;
+
 class _ShopManagementScreenState extends State<ShopManagementScreen> {
   final _riceController = TextEditingController(text: '0');
   final _wheatController = TextEditingController(text: '0');
@@ -95,7 +98,18 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
     try {
       int quantity(TextEditingController controller) =>
         (int.tryParse(controller.text.trim()) ?? 0).clamp(0, 999999).toInt();
-      await shopRef.set({
+      final items = [
+        {'name': 'Rice', 'quantity': quantity(_riceController), 'unit': 'kg'},
+        {'name': 'Wheat', 'quantity': quantity(_wheatController), 'unit': 'kg'},
+        {'name': 'Sugar', 'quantity': quantity(_sugarController), 'unit': 'kg'},
+        {'name': 'Toor Dal', 'quantity': quantity(_toorDalController), 'unit': 'kg'},
+        {'name': 'Moong Dal', 'quantity': quantity(_moongDalController), 'unit': 'kg'},
+        {'name': 'Cooking Oil', 'quantity': quantity(_oilController), 'unit': 'L'},
+        {'name': 'Salt', 'quantity': quantity(_saltController), 'unit': 'kg'},
+      ];
+      final now = FieldValue.serverTimestamp();
+      final batch = FirebaseFirestore.instance.batch();
+      batch.set(shopRef, {
         'stock': {
           'riceKg': quantity(_riceController),
           'wheatKg': quantity(_wheatController),
@@ -104,19 +118,17 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
           'moongDalKg': quantity(_moongDalController),
           'oilL': quantity(_oilController),
           'saltKg': quantity(_saltController),
-          'items': [
-            {'name': 'Rice', 'quantity': quantity(_riceController), 'unit': 'kg'},
-            {'name': 'Wheat', 'quantity': quantity(_wheatController), 'unit': 'kg'},
-            {'name': 'Sugar', 'quantity': quantity(_sugarController), 'unit': 'kg'},
-            {'name': 'Toor Dal', 'quantity': quantity(_toorDalController), 'unit': 'kg'},
-            {'name': 'Moong Dal', 'quantity': quantity(_moongDalController), 'unit': 'kg'},
-            {'name': 'Cooking Oil', 'quantity': quantity(_oilController), 'unit': 'L'},
-            {'name': 'Salt', 'quantity': quantity(_saltController), 'unit': 'kg'},
-          ],
-          'updatedAt': FieldValue.serverTimestamp(),
+          'items': items,
+          'updatedAt': now,
         },
-        'updatedAt': FieldValue.serverTimestamp(),
+        'updatedAt': now,
       }, SetOptions(merge: true));
+      batch.set(shopRef.collection('stockHistory').doc(), {
+        'items': items,
+        'updatedAt': now,
+        'updatedBy': FirebaseAuth.instance.currentUser?.uid,
+      });
+      await batch.commit();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Stock availability updated')),
@@ -220,6 +232,58 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
                               : const Color(0xFFA15C00),
                           fontWeight: FontWeight.w800,
                         ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              AppCard(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _StockMetric(
+                        label: 'In stock',
+                        value: [
+                          quantityValue(_riceController),
+                          quantityValue(_wheatController),
+                          quantityValue(_sugarController),
+                          quantityValue(_toorDalController),
+                          quantityValue(_moongDalController),
+                          quantityValue(_oilController),
+                          quantityValue(_saltController),
+                        ].where((value) => value > 5).length.toString(),
+                        color: const Color(0xFF176B45),
+                      ),
+                    ),
+                    Expanded(
+                      child: _StockMetric(
+                        label: 'Low stock',
+                        value: [
+                          quantityValue(_riceController),
+                          quantityValue(_wheatController),
+                          quantityValue(_sugarController),
+                          quantityValue(_toorDalController),
+                          quantityValue(_moongDalController),
+                          quantityValue(_oilController),
+                          quantityValue(_saltController),
+                        ].where((value) => value > 0 && value <= 5).length.toString(),
+                        color: const Color(0xFFA15C00),
+                      ),
+                    ),
+                    Expanded(
+                      child: _StockMetric(
+                        label: 'Out of stock',
+                        value: [
+                          quantityValue(_riceController),
+                          quantityValue(_wheatController),
+                          quantityValue(_sugarController),
+                          quantityValue(_toorDalController),
+                          quantityValue(_moongDalController),
+                          quantityValue(_oilController),
+                          quantityValue(_saltController),
+                        ].where((value) => value == 0).length.toString(),
+                        color: const Color(0xFFB42318),
                       ),
                     ),
                   ],
@@ -353,6 +417,65 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
                           style: TextStyle(fontWeight: FontWeight.w800),
                         ),
                 ),
+                const SizedBox(height: 26),
+                const Text(
+                        'Recent stock updates',
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 12),
+                StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                        stream: shopDoc.reference
+                            .collection('stockHistory')
+                            .orderBy('updatedAt', descending: true)
+                            .limit(5)
+                            .snapshots(),
+                        builder: (context, historySnapshot) {
+                          if (!historySnapshot.hasData ||
+                              historySnapshot.data!.docs.isEmpty) {
+                            return const AppCard(
+                              child: Text('No stock updates recorded yet'),
+                            );
+                          }
+                          return Column(
+                            children: historySnapshot.data!.docs.map((updateDoc) {
+                              final update = updateDoc.data();
+                              final timestamp =
+                                  update['updatedAt'] as Timestamp?;
+                              final items =
+                                  (update['items'] as List<dynamic>? ?? []);
+                              final summary = items
+                                  .map((item) =>
+                                      '${item['name']} ${item['quantity']} ${item['unit']}')
+                                  .join(' | ');
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: AppCard(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        timestamp == null
+                                            ? 'Updating...'
+                                            : _formatUpdateTime(timestamp),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFF176B45),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        summary,
+                                        style: Theme.of(context).textTheme.bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          );
+                        },
+                ),
               ),
             ],
           ),
@@ -360,6 +483,49 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
       },
     );
   }
+}
+
+class _StockMetric extends StatelessWidget {
+ const _StockMetric({
+   required this.label,
+   required this.value,
+   required this.color,
+ });
+
+ final String label;
+ final String value;
+ final Color color;
+
+ @override
+ Widget build(BuildContext context) {
+   return Column(
+     children: [
+       Text(
+         value,
+         style: TextStyle(
+           fontSize: 22,
+           fontWeight: FontWeight.w900,
+           color: color,
+         ),
+       ),
+       const SizedBox(height: 4),
+       Text(
+         label,
+         textAlign: TextAlign.center,
+         style: Theme.of(context).textTheme.bodySmall,
+       ),
+     ],
+   );
+ }
+}
+
+String _formatUpdateTime(Timestamp timestamp) {
+ final date = timestamp.toDate();
+ final dateText =
+     '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+ final timeText =
+     '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+ return 'Updated $dateText at $timeText';
 }
 
 class ShopOwnerProfileScreen extends StatelessWidget {
