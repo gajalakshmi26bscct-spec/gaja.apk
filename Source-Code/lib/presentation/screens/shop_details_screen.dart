@@ -18,6 +18,8 @@ class _Shop {
     required this.isOpen,
     required this.latitude,
     required this.longitude,
+    this.availableItems = const [],
+    this.distributionDate,
   });
 
   final String id;
@@ -29,6 +31,8 @@ class _Shop {
   final bool isOpen;
   final double? latitude;
   final double? longitude;
+  final List<String> availableItems;
+  final DateTime? distributionDate;
 }
 
 class ShopDetailsScreen extends StatefulWidget {
@@ -45,6 +49,8 @@ class _ShopDetailsScreenState extends State<ShopDetailsScreen> {
   Position? _position;
   double? _distanceLimit;
   bool _locating = false;
+  String _availableItem = 'All items';
+  DateTime? _distributionDate;
 
   static const _fallbackShops = [
     _Shop(
@@ -57,6 +63,8 @@ class _ShopDetailsScreenState extends State<ShopDetailsScreen> {
       isOpen: true,
       latitude: null,
       longitude: null,
+      availableItems: const ['Rice', 'Wheat', 'Sugar'],
+      distributionDate: null,
     ),
     _Shop(
       id: 'community-market',
@@ -68,6 +76,8 @@ class _ShopDetailsScreenState extends State<ShopDetailsScreen> {
       isOpen: true,
       latitude: null,
       longitude: null,
+      availableItems: const ['Rice', 'Wheat', 'Sugar'],
+      distributionDate: null,
     ),
     _Shop(
       id: 'southgate',
@@ -79,6 +89,8 @@ class _ShopDetailsScreenState extends State<ShopDetailsScreen> {
       isOpen: false,
       latitude: null,
       longitude: null,
+      availableItems: const ['Rice', 'Wheat', 'Cooking Oil'],
+      distributionDate: null,
     ),
   ];
 
@@ -157,6 +169,19 @@ class _ShopDetailsScreenState extends State<ShopDetailsScreen> {
       final distance = _position == null
           ? fallbackDistance
           : _distanceFrom(_position!, data);
+      final stockItems =
+          (data['stock'] as Map<String, dynamic>?)?['items'] as List<dynamic>? ??
+              [];
+      final availableItems = stockItems
+          .whereType<Map>()
+          .where((item) => (item['quantity'] as num? ?? 0) > 0)
+          .map((item) => item['name'] as String? ?? '')
+          .where((name) => name.isNotEmpty)
+          .toSet()
+          .toList();
+      final distributionTimestamp =
+          data['distributionDate'] as Timestamp?;
+      final distributionDate = distributionTimestamp?.toDate();
       return _Shop(
         id: document.id,
         name: data['shopName'] as String? ?? 'Ration shop',
@@ -167,6 +192,8 @@ class _ShopDetailsScreenState extends State<ShopDetailsScreen> {
         isOpen: data['isOpen'] == true,
         latitude: (data['latitude'] as num?)?.toDouble(),
         longitude: (data['longitude'] as num?)?.toDouble(),
+        availableItems: availableItems,
+        distributionDate: distributionDate,
       );
     }).toList()
       ..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
@@ -183,7 +210,7 @@ class _ShopDetailsScreenState extends State<ShopDetailsScreen> {
                 tooltip: 'Back',
                 icon: const Icon(Icons.arrow_back),
               ),
-        title: const Text('Nearby ration shops'),
+        title: const Text('Search ration shops'),
         actions: [
           IconButton(
             tooltip: 'Use current location',
@@ -215,10 +242,80 @@ class _ShopDetailsScreenState extends State<ShopDetailsScreen> {
                       controller: _searchController,
                       onChanged: (_) => setState(() {}),
                       decoration: const InputDecoration(
-                        hintText: 'Search shop name or area',
+                        hintText: 'Search shop name, address or area',
                         prefixIcon: Icon(Icons.search),
                       ),
                     ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            initialValue: _availableItem,
+                            isDense: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Available item',
+                              prefixIcon: Icon(Icons.inventory_2_outlined),
+                            ),
+                            items: const [
+                              'All items',
+                              'Rice',
+                              'Wheat',
+                              'Sugar',
+                              'Toor Dal',
+                              'Moong Dal',
+                              'Cooking Oil',
+                              'Salt',
+                            ].map(
+                              (item) => DropdownMenuItem(
+                                value: item,
+                                child: Text(item),
+                              ),
+                            ).toList(),
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() => _availableItem = value);
+                              }
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () async {
+                              final date = await showDatePicker(
+                                context: context,
+                                initialDate:
+                                    _distributionDate ?? DateTime.now(),
+                                firstDate: DateTime.now()
+                                    .subtract(const Duration(days: 365)),
+                                lastDate: DateTime.now()
+                                    .add(const Duration(days: 365)),
+                              );
+                              if (date != null) {
+                                setState(() => _distributionDate = date);
+                              }
+                            },
+                            icon: const Icon(Icons.calendar_month_outlined),
+                            label: Text(
+                              _distributionDate == null
+                                  ? 'Distribution date'
+                                  : '${_distributionDate!.day}/${_distributionDate!.month}/${_distributionDate!.year}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_distributionDate != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: () =>
+                              setState(() => _distributionDate = null),
+                          child: const Text('Clear date'),
+                        ),
+                      ),
                     const SizedBox(height: 10),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
@@ -259,6 +356,8 @@ class _ShopDetailsScreenState extends State<ShopDetailsScreen> {
                   shops: shops,
                   query: _searchController.text,
                   distanceLimit: _distanceLimit,
+                  availableItem: _availableItem,
+                  distributionDate: _distributionDate,
                 ),
               ),
             ],
@@ -298,11 +397,15 @@ class _ShopList extends StatelessWidget {
     required this.shops,
     required this.query,
     required this.distanceLimit,
+    required this.availableItem,
+    required this.distributionDate,
   });
 
   final List<_Shop> shops;
   final String query;
   final double? distanceLimit;
+  final String availableItem;
+  final DateTime? distributionDate;
 
   @override
   Widget build(BuildContext context) {
@@ -313,7 +416,19 @@ class _ShopList extends StatelessWidget {
           shop.address.toLowerCase().contains(normalizedQuery);
       final matchesDistance =
           distanceLimit == null || shop.distanceKm <= distanceLimit!;
-      return matchesSearch && matchesDistance;
+      final matchesItem = availableItem == 'All items' ||
+          shop.availableItems
+              .map((item) => item.toLowerCase())
+              .contains(availableItem.toLowerCase());
+      final matchesDate = distributionDate == null ||
+          (shop.distributionDate != null &&
+              shop.distributionDate!.year == distributionDate!.year &&
+              shop.distributionDate!.month == distributionDate!.month &&
+              shop.distributionDate!.day == distributionDate!.day);
+      return matchesSearch &&
+          matchesDistance &&
+          matchesItem &&
+          matchesDate;
     }).toList();
 
     if (filtered.isEmpty) {
@@ -542,6 +657,23 @@ class ShopDetailScreen extends StatelessWidget {
                   label: 'Distribution hours',
                   value: shop.timing,
                 ),
+                if (shop.distributionDate != null) ...[
+                  const SizedBox(height: 14),
+                  _DetailRow(
+                    icon: Icons.event_available_outlined,
+                    label: 'Next distribution',
+                    value:
+                        '${shop.distributionDate!.day}/${shop.distributionDate!.month}/${shop.distributionDate!.year}',
+                  ),
+                ],
+                if (shop.availableItems.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  _DetailRow(
+                    icon: Icons.inventory_2_outlined,
+                    label: 'Available items',
+                    value: shop.availableItems.join(', '),
+                  ),
+                ],
               ],
             ),
           ),

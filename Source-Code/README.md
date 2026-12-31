@@ -80,6 +80,13 @@ Firebase Cloud Function or admin server to listen for stock/distribution changes
 and send messages to the saved FCM token. Deploy the notification entries and
 Firestore rules before testing.
 
+## Advanced shop search
+
+The shop directory supports combined filters for shop name or address,
+current location distance, available ration items and distribution date.
+Verified shop data comes from `shops/{shopCode}`, including `stock.items`,
+`distributionDate`, open status, address and contact details.
+
 ## Starting a new project here
 
 If this folder is empty, scaffold the app in place:

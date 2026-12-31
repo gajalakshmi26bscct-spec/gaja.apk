@@ -91,6 +91,7 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
   final _saltController = TextEditingController(text: '0');
   bool _saving = false;
   bool _loaded = false;
+  DateTime? _distributionDate;
 
   @override
   void dispose() {
@@ -652,6 +653,9 @@ class _ShopOwnerProfileScreenState
         'address': _addressController.text.trim(),
         'contactNumber': _phoneController.text.trim(),
         'timing': _timingController.text.trim(),
+        if (_distributionDate != null)
+          'distributionDate':
+              Timestamp.fromDate(_distributionDate!),
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       if (!mounted) return;
@@ -702,6 +706,10 @@ class _ShopOwnerProfileScreenState
             _phoneController.text =
                 shop['contactNumber'] as String? ?? '';
             _timingController.text = shop['timing'] as String? ?? '';
+            final distributionTimestamp =
+                shop['distributionDate'] as Timestamp?;
+            _distributionDate =
+                distributionTimestamp?.toDate();
             _loaded = true;
           }
           final verified = shop['verificationStatus'] == 'verified';
@@ -797,6 +805,31 @@ class _ShopOwnerProfileScreenState
                         value == null || value.trim().isEmpty
                             ? 'Working hours are required'
                             : null,
+                  ),
+                  const SizedBox(height: 14),
+                  OutlinedButton.icon(
+                    onPressed: !_editing || !verified
+                        ? null
+                        : () async {
+                            final date = await showDatePicker(
+                              context: context,
+                              initialDate:
+                                  _distributionDate ?? DateTime.now(),
+                              firstDate: DateTime.now()
+                                  .subtract(const Duration(days: 365)),
+                              lastDate: DateTime.now()
+                                  .add(const Duration(days: 365)),
+                            );
+                            if (date != null) {
+                              setState(() => _distributionDate = date);
+                            }
+                          },
+                    icon: const Icon(Icons.event_available_outlined),
+                    label: Text(
+                      _distributionDate == null
+                          ? 'Set next distribution date'
+                          : 'Distribution: ${_distributionDate!.day}/${_distributionDate!.month}/${_distributionDate!.year}',
+                    ),
                   ),
                   if (!verified) ...[
                     const SizedBox(height: 12),
