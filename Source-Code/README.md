@@ -25,6 +25,12 @@ flutter run
 
 Registration stores profile details in `users/{uid}` in Cloud Firestore.
 
+## Firestore profile security
+
+Deploy `firestore.rules` so signed-in users can only read and update their own
+profile document. The profile stores personal details, ration card details,
+residential address and the selected ration shop.
+
 ## Starting a new project here
 
 If this folder is empty, scaffold the app in place:

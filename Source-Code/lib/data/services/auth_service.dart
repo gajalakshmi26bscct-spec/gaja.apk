@@ -25,20 +25,34 @@ class AuthService {
 
   Future<void> updateProfile({
     required String name,
+    required String email,
     required String phone,
     required String rationCardNumber,
     required String address,
+    required String selectedShopId,
+    required String selectedShopName,
+    required String selectedShopAddress,
+    required String selectedShopPhone,
+    required String selectedShopTiming,
   }) async {
     final user = _auth.currentUser;
     if (user == null) throw FirebaseAuthException(code: 'no-user');
     await user.updateDisplayName(name);
-    await _firestore.collection('users').doc(user.uid).update({
+    await _firestore.collection('users').doc(user.uid).set({
       'name': name,
+      'email': email,
       'phone': phone,
       'rationCardNumber': rationCardNumber,
       'address': address,
+      'selectedShop': {
+        'id': selectedShopId,
+        'name': selectedShopName,
+        'address': selectedShopAddress,
+        'phone': selectedShopPhone,
+        'timing': selectedShopTiming,
+      },
       'updatedAt': FieldValue.serverTimestamp(),
-    });
+    }, SetOptions(merge: true));
   }
 
   Future<void> logout() => _auth.signOut();
@@ -71,6 +85,13 @@ class AuthService {
       'phone': phone,
       'rationCardNumber': rationCardNumber,
       'address': address,
+      'selectedShop': {
+        'id': 'green-valley',
+        'name': 'Green Valley Ration Shop',
+        'address': 'Main Road, Ward 12',
+        'phone': '+91 98765 43210',
+        'timing': '9:00 AM - 5:00 PM',
+      },
       'createdAt': FieldValue.serverTimestamp(),
     });
 
