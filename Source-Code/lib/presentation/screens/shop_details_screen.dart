@@ -158,7 +158,7 @@ class _ShopDetailsScreenState extends State<ShopDetailsScreen> {
   List<_Shop> _fromDocuments(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> documents,
   ) {
-    if (documents.isEmpty) return _fallbackShops;
+    if (documents.isEmpty) return const [];
     return documents.map((document) {
       final data = document.data();
       final fallbackDistance =

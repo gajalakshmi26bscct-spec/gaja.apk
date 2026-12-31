@@ -26,7 +26,10 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     _authStateChanges = FirebaseAuth.instance.authStateChanges();
-    AuthService().registerPushNotifications().catchError((_) {});
+    AuthService().registerPushNotifications().then(
+      (_) {},
+      onError: (_) {},
+    );
   }
 
   @override

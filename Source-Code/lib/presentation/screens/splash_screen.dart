@@ -35,7 +35,10 @@ class _SplashScreenState extends State<SplashScreen>
       CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
     );
     _controller.forward();
-    _navigationTimer = Timer(const Duration(milliseconds: 2600), _openOnboarding);
+    _navigationTimer = Timer(
+      const Duration(milliseconds: 2600),
+      () => _openOnboarding(),
+    );
   }
 
   @override
@@ -45,14 +48,15 @@ class _SplashScreenState extends State<SplashScreen>
     super.dispose();
   }
 
-  void _openOnboarding() {
+  Future<void> _openOnboarding() async {
     if (!mounted) return;
     final isSignedIn = FirebaseAuth.instance.currentUser != null;
     if (!isSignedIn) {
       _navigateTo(const OnboardingScreen());
       return;
     }
-    AuthService().getProfile().then((profile) {
+    try {
+      final profile = await AuthService().getProfile();
       if (!mounted) return;
       _navigateTo(
         profile?['role'] == 'admin'
@@ -61,10 +65,10 @@ class _SplashScreenState extends State<SplashScreen>
                 ? const ShopOwnerShell()
                 : const AppShell(),
       );
-    }).catchError((_) {
+    } catch (_) {
       if (!mounted) return;
       _navigateTo(const AppShell());
-    });
+    }
   }
 
   void _navigateTo(Widget destination) {

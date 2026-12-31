@@ -87,6 +87,22 @@ current location distance, available ration items and distribution date.
 Verified shop data comes from `shops/{shopCode}`, including `stock.items`,
 `distributionDate`, open status, address and contact details.
 
+## Firebase and Android verification
+
+1. Create an Android app in Firebase using `com.rationwise.app`.
+2. Download `google-services.json` and place it at `android/app/google-services.json`.
+3. Enable Email/Password Authentication and create a Cloud Firestore database.
+4. Deploy `firestore.rules` with Firebase CLI.
+5. Add a Firebase Admin SDK or trusted Cloud Function to assign
+   `admin: true` custom claims to administrator accounts.
+6. Run `flutter pub get`, then `flutter run` on an Android device or emulator.
+7. Test member registration/login, owner registration/verification, stock updates,
+   distribution dates, notifications and report resolution.
+
+The Android build applies the Google Services plugin only when
+`android/app/google-services.json` exists, preventing an unrelated missing-config
+build error. Firebase features require the file and enabled Firebase services.
+
 ## Stock and distribution history
 
 Shop owners have a History tab with stock update records, previous/current

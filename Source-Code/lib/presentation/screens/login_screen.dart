@@ -39,7 +39,12 @@ class _LoginScreenState extends State<LoginScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
-      final profile = await _authService.getProfile();
+      Map<String, dynamic>? profile;
+      try {
+        profile = await _authService.getProfile();
+      } catch (_) {
+        profile = null;
+      }
       if (!mounted) return;
       final role = profile?['role'] as String?;
       final destination = role == 'admin'
