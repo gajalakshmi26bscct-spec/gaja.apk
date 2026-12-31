@@ -5,6 +5,8 @@ import '../../data/services/auth_service.dart';
 import '../navigation/app_shell.dart';
 import 'forgot_password_screen.dart';
 import 'registration_screen.dart';
+import 'shop_owner_registration_screen.dart';
+import 'shop_owner_shell.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -36,9 +38,13 @@ class _LoginScreenState extends State<LoginScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
+      final profile = await _authService.getProfile();
       if (!mounted) return;
+      final destination = profile?['role'] == 'shop_owner'
+          ? const ShopOwnerShell()
+          : const AppShell();
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const AppShell()),
+        MaterialPageRoute<void>(builder: (_) => destination),
       );
     } on FirebaseAuthException catch (error) {
       _showMessage(_authError(error));
@@ -218,6 +224,15 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: const Text('Create account'),
                   ),
                 ],
+              ),
+              const SizedBox(height: 6),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ShopOwnerRegistrationScreen(),
+                  ),
+                ),
+                child: const Text('Register as a ration shop owner'),
               ),
               ],
             ),

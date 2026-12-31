@@ -31,6 +31,14 @@ Deploy `firestore.rules` so signed-in users can only read and update their own
 profile document. The profile stores personal details, ration card details,
 residential address and the selected ration shop.
 
+## Ration shop owner setup
+
+Shop owners can use **Register as a ration shop owner** on the login screen.
+Registration creates a `shops/{shopCode}` document with
+`verificationStatus: pending`. Shop owners receive management access only
+after an administrator verifies the shop and changes that status to
+`verified`. Verified owners can update shop open status and stock quantities.
+
 ## Starting a new project here
 
 If this folder is empty, scaffold the app in place:

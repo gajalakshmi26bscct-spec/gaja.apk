@@ -42,6 +42,7 @@ class AuthService {
       'name': name,
       'email': email,
       'phone': phone,
+      'role': 'member',
       'rationCardNumber': rationCardNumber,
       'address': address,
       'selectedShop': {
@@ -56,6 +57,72 @@ class AuthService {
   }
 
   Future<void> logout() => _auth.signOut();
+
+  Future<UserCredential> registerShopOwner({
+    required String ownerName,
+    required String email,
+    required String password,
+    required String shopName,
+    required String shopCode,
+    required String address,
+    required String contactNumber,
+  }) async {
+    final normalizedCode = shopCode.trim().toUpperCase();
+    final existingShop = await _firestore
+        .collection('shops')
+        .where('shopCode', isEqualTo: normalizedCode)
+        .limit(1)
+        .get();
+    if (existingShop.docs.isNotEmpty) {
+      throw FirebaseAuthException(
+        code: 'shop-code-in-use',
+        message: 'A shop with this code is already registered.',
+      );
+    }
+
+    final credential = await _auth.createUserWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+    final user = credential.user;
+    if (user == null) {
+      throw FirebaseAuthException(code: 'user-not-created');
+    }
+
+    await user.updateDisplayName(ownerName);
+    final batch = _firestore.batch();
+    final shopRef = _firestore.collection('shops').doc(normalizedCode);
+    final profileRef = _firestore.collection('users').doc(user.uid);
+
+    batch.set(profileRef, {
+      'name': ownerName,
+      'email': email,
+      'phone': contactNumber,
+      'role': 'shop_owner',
+      'selectedShop': {
+        'id': normalizedCode,
+        'name': shopName,
+        'address': address,
+        'phone': contactNumber,
+      },
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    batch.set(shopRef, {
+      'shopName': shopName,
+      'shopCode': normalizedCode,
+      'address': address,
+      'contactNumber': contactNumber,
+      'ownerUid': user.uid,
+      'ownerName': ownerName,
+      'ownerEmail': email,
+      'verificationStatus': 'pending',
+      'isOpen': false,
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    await batch.commit();
+    return credential;
+  }
 
   Future<UserCredential> register({
     required String name,
