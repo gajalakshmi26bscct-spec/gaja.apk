@@ -7,6 +7,8 @@ import '../screens/family_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/rations_screen.dart';
 import '../screens/login_screen.dart';
+import '../screens/distribution_schedule_screen.dart';
+import '../screens/shop_details_screen.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -25,14 +27,6 @@ class _AppShellState extends State<AppShell> {
     _authStateChanges = FirebaseAuth.instance.authStateChanges();
   }
 
-  static const _screens = [
-    DashboardScreen(),
-    RationsScreen(),
-    FamilyScreen(),
-    AlertsScreen(),
-    ProfileScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
@@ -47,10 +41,26 @@ class _AppShellState extends State<AppShell> {
             );
           });
         }
+        final screens = [
+          DashboardScreen(
+            onCheckStock: () => setState(() => _selectedIndex = 1),
+            onDistributionSchedule: () => setState(() => _selectedIndex = 5),
+            onShopDetails: () => setState(() => _selectedIndex = 6),
+            onNotifications: () => setState(() => _selectedIndex = 3),
+            onProfile: () => setState(() => _selectedIndex = 4),
+          ),
+          const RationsScreen(),
+          const FamilyScreen(),
+          const AlertsScreen(),
+          const ProfileScreen(),
+          DistributionScheduleScreen(onBack: () => setState(() => _selectedIndex = 0)),
+          ShopDetailsScreen(onBack: () => setState(() => _selectedIndex = 0)),
+        ];
+        final navigationIndex = _selectedIndex < 5 ? _selectedIndex : 0;
         return Scaffold(
-          body: IndexedStack(index: _selectedIndex, children: _screens),
+          body: IndexedStack(index: _selectedIndex, children: screens),
           bottomNavigationBar: NavigationBar(
-            selectedIndex: _selectedIndex,
+            selectedIndex: navigationIndex,
             onDestinationSelected: (index) =>
                 setState(() => _selectedIndex = index),
             destinations: const [
