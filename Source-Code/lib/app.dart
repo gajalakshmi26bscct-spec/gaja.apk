@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/theme/app_theme.dart';
-import 'presentation/navigation/app_shell.dart';
+import 'presentation/screens/splash_screen.dart';
 
 class RationWiseApp extends StatelessWidget {
   const RationWiseApp({super.key});
@@ -14,7 +14,7 @@ class RationWiseApp extends StatelessWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.light,
-      home: const AppShell(),
+      home: const SplashScreen(),
     );
   }
 }

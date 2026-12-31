@@ -2,13 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rationwise/app.dart';
 
 void main() {
-  testWidgets('RATIONWISE app shell renders navigation', (tester) async {
+  testWidgets('RATIONWISE splash renders branding', (tester) async {
     await tester.pumpWidget(const RationWiseApp());
+    await tester.pump();
 
     expect(find.text('RATIONWISE'), findsOneWidget);
-    expect(find.text('Overview'), findsOneWidget);
-    expect(find.text('Rations'), findsOneWidget);
-    expect(find.text('Family'), findsOneWidget);
-    expect(find.text('Alerts'), findsOneWidget);
+    expect(find.text('Smart supply. Secure households.'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 }
