@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -591,6 +592,77 @@ Future<void> _openMap(_Shop shop) async {
   await launchUrl(uri, mode: LaunchMode.externalApplication);
 }
 
+Future<void> _reportIncorrectInformation(
+  BuildContext context,
+  _Shop shop,
+) async {
+  final subjectController = TextEditingController();
+  final detailsController = TextEditingController();
+  final submitted = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Report incorrect information'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: subjectController,
+            decoration: const InputDecoration(
+              labelText: 'Issue',
+              hintText: 'Wrong address, phone or schedule',
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: detailsController,
+            minLines: 3,
+            maxLines: 5,
+            decoration: const InputDecoration(
+              labelText: 'Details',
+              alignLabelWithHint: true,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text('Submit'),
+        ),
+      ],
+    ),
+  );
+  final details = detailsController.text.trim();
+  final subject = subjectController.text.trim();
+  subjectController.dispose();
+  detailsController.dispose();
+  if (submitted != true ||
+      subject.isEmpty ||
+      details.isEmpty ||
+      FirebaseAuth.instance.currentUser == null) {
+    return;
+  }
+  await FirebaseFirestore.instance.collection('reports').add({
+    'reporterUid': FirebaseAuth.instance.currentUser!.uid,
+    'shopId': shop.id,
+    'shopName': shop.name,
+    'subject': subject,
+    'details': details,
+    'status': 'open',
+    'createdAt': FieldValue.serverTimestamp(),
+    'updatedAt': FieldValue.serverTimestamp(),
+  });
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Report submitted for admin review')),
+    );
+  }
+}
+
 class ShopDetailScreen extends StatelessWidget {
   const ShopDetailScreen({super.key, required this.shop});
 
@@ -698,6 +770,16 @@ class ShopDetailScreen extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: TextButton.icon(
+              onPressed: () =>
+                  _reportIncorrectInformation(context, shop),
+              icon: const Icon(Icons.report_problem_outlined),
+              label: const Text('Report incorrect information'),
+            ),
           ),
         ],
       ),

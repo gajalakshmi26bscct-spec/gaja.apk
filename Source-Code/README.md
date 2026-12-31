@@ -87,6 +87,14 @@ current location distance, available ration items and distribution date.
 Verified shop data comes from `shops/{shopCode}`, including `stock.items`,
 `distributionDate`, open status, address and contact details.
 
+## Admin dashboard
+
+Administrators require the Firebase custom claim `admin: true`. The admin
+dashboard verifies or rejects shops, manages user account status, and resolves
+or dismisses incorrect-information reports. Firestore rules use the same admin
+custom claim for server-side authorization. Assign admin claims only through a
+trusted Firebase Admin SDK server or Cloud Function.
+
 ## Starting a new project here
 
 If this folder is empty, scaffold the app in place:

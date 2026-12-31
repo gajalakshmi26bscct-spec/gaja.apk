@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../navigation/app_shell.dart';
 import 'shop_owner_shell.dart';
+import 'admin_shell.dart';
 import '../../data/services/auth_service.dart';
 import 'onboarding_screen.dart';
 
@@ -54,9 +55,11 @@ class _SplashScreenState extends State<SplashScreen>
     AuthService().getProfile().then((profile) {
       if (!mounted) return;
       _navigateTo(
-        profile?['role'] == 'shop_owner'
-            ? const ShopOwnerShell()
-            : const AppShell(),
+        profile?['role'] == 'admin'
+            ? const AdminShell()
+            : profile?['role'] == 'shop_owner'
+                ? const ShopOwnerShell()
+                : const AppShell(),
       );
     }).catchError((_) {
       if (!mounted) return;

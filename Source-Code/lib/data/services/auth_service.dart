@@ -43,7 +43,6 @@ class AuthService {
       'name': name,
       'email': email,
       'phone': phone,
-      'role': 'member',
       'rationCardNumber': rationCardNumber,
       'address': address,
       'selectedShop': {
@@ -152,6 +151,7 @@ class AuthService {
       'name': name,
       'email': email,
       'phone': phone,
+      'role': 'member',
       'rationCardNumber': rationCardNumber,
       'address': address,
       'selectedShop': {
@@ -170,11 +170,24 @@ class AuthService {
   Future<UserCredential> login({
     required String email,
     required String password,
-  }) {
-    return _auth.signInWithEmailAndPassword(
+  }) async {
+    final credential = await _auth.signInWithEmailAndPassword(
       email: email,
       password: password,
     );
+    final user = credential.user;
+    if (user != null) {
+      final profile =
+          await _firestore.collection('users').doc(user.uid).get();
+      if (profile.data()?['accountStatus'] == 'suspended') {
+        await _auth.signOut();
+        throw FirebaseAuthException(
+          code: 'account-suspended',
+          message: 'This account has been suspended.',
+        );
+      }
+    }
+    return credential;
   }
 
   Future<void> sendPasswordReset(String email) {

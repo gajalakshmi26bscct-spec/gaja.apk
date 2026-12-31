@@ -7,6 +7,7 @@ import 'forgot_password_screen.dart';
 import 'registration_screen.dart';
 import 'shop_owner_registration_screen.dart';
 import 'shop_owner_shell.dart';
+import 'admin_shell.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -40,9 +41,12 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       final profile = await _authService.getProfile();
       if (!mounted) return;
-      final destination = profile?['role'] == 'shop_owner'
-          ? const ShopOwnerShell()
-          : const AppShell();
+      final role = profile?['role'] as String?;
+      final destination = role == 'admin'
+          ? const AdminShell()
+          : role == 'shop_owner'
+              ? const ShopOwnerShell()
+              : const AppShell();
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(builder: (_) => destination),
       );
@@ -71,6 +75,8 @@ class _LoginScreenState extends State<LoginScreen> {
         return 'This account has been disabled.';
       case 'too-many-requests':
         return 'Too many attempts. Please try again later.';
+      case 'account-suspended':
+        return 'This account has been suspended.';
       default:
         return error.message ?? 'Authentication failed.';
     }

@@ -2,9 +2,20 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.admin == true;
+    }
     match /users/{userId} {
-      allow read, create, update, delete:
+      allow read:
+        if request.auth != null
+        && (request.auth.uid == userId || isAdmin());
+      allow create:
         if request.auth != null && request.auth.uid == userId;
+      allow update:
+        if request.auth != null
+        && (request.auth.uid == userId || isAdmin());
+      allow delete: if isAdmin();
       match /notifications/{notificationId} {
         allow read, update:
           if request.auth != null && request.auth.uid == userId;
@@ -21,9 +32,14 @@ service cloud.firestore {
         && request.resource.data.verificationStatus == 'pending';
       allow update:
         if request.auth != null
-        && resource.data.ownerUid == request.auth.uid
-        && !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(['ownerUid', 'shopCode', 'verificationStatus']);
+        && (
+          (
+            resource.data.ownerUid == request.auth.uid
+            && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['ownerUid', 'shopCode', 'verificationStatus'])
+          )
+          || isAdmin()
+        );
       allow delete: if false;
       match /stockHistory/{updateId} {
         allow read: if request.auth != null;
@@ -33,6 +49,15 @@ service cloud.firestore {
             == request.auth.uid;
         allow update, delete: if false;
       }
+    }
+    match /reports/{reportId} {
+      allow read: if isAdmin();
+      allow create:
+        if request.auth != null
+        && request.resource.data.reporterUid == request.auth.uid;
+      allow update:
+        if isAdmin();
+      allow delete: if isAdmin();
     }
   }
 }
