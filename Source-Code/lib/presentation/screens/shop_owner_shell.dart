@@ -6,6 +6,7 @@ import '../../data/services/auth_service.dart';
 import '../../data/services/notification_service.dart';
 import '../widgets/app_card.dart';
 import 'login_screen.dart';
+import 'stock_distribution_history_screen.dart';
 
 class ShopOwnerShell extends StatefulWidget {
   const ShopOwnerShell({super.key});
@@ -21,6 +22,7 @@ class _ShopOwnerShellState extends State<ShopOwnerShell> {
   Widget build(BuildContext context) {
     const screens = [
       ShopManagementScreen(),
+      StockDistributionHistoryScreen(),
       ShopOwnerProfileScreen(),
     ];
     return StreamBuilder<User?>(
@@ -45,6 +47,11 @@ class _ShopOwnerShellState extends State<ShopOwnerShell> {
                 icon: Icon(Icons.manage_accounts_outlined),
                 selectedIcon: Icon(Icons.manage_accounts),
                 label: 'Manage',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.history),
+                selectedIcon: Icon(Icons.history),
+                label: 'History',
               ),
               NavigationDestination(
                 icon: Icon(Icons.person_outline),
@@ -91,7 +98,6 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
   final _saltController = TextEditingController(text: '0');
   bool _saving = false;
   bool _loaded = false;
-  DateTime? _distributionDate;
 
   @override
   void dispose() {
@@ -179,6 +185,7 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
       }, SetOptions(merge: true));
       batch.set(shopRef.collection('stockHistory').doc(), {
         'items': items,
+        'previousItems': existingStock['items'] as List<dynamic>? ?? [],
         'changedItemKeys': changedItemKeys.toList(),
         'updatedAt': now,
         'updatedBy': FirebaseAuth.instance.currentUser?.uid,
@@ -389,6 +396,15 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
                                 },
                                 SetOptions(merge: true),
                               );
+                              await shopDoc.reference
+                                  .collection('distributionHistory')
+                                  .add({
+                                'type': value ? 'opened' : 'closed',
+                                'isOpen': value,
+                                'changedAt': FieldValue.serverTimestamp(),
+                                'changedBy':
+                                    FirebaseAuth.instance.currentUser?.uid,
+                              });
                               if (value) {
                                 await NotificationService()
                                     .notifySelectedShopMembers(
@@ -634,6 +650,7 @@ class _ShopOwnerProfileScreenState
   bool _editing = false;
   bool _saving = false;
   bool _loaded = false;
+  DateTime? _distributionDate;
 
   @override
   void dispose() {
@@ -649,6 +666,10 @@ class _ShopOwnerProfileScreenState
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _saving = true);
     try {
+      final existing = await shopRef.get();
+      final previousDate =
+          (existing.data()?['distributionDate'] as Timestamp?)
+              ?.toDate();
       await shopRef.set({
         'address': _addressController.text.trim(),
         'contactNumber': _phoneController.text.trim(),
@@ -658,6 +679,21 @@ class _ShopOwnerProfileScreenState
               Timestamp.fromDate(_distributionDate!),
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
+      if (_distributionDate != null &&
+          (previousDate == null ||
+              previousDate.year != _distributionDate!.year ||
+              previousDate.month != _distributionDate!.month ||
+              previousDate.day != _distributionDate!.day)) {
+        await shopRef.collection('distributionHistory').add({
+          'type': 'schedule_changed',
+          'previousDate': previousDate == null
+              ? null
+              : Timestamp.fromDate(previousDate),
+          'nextDate': Timestamp.fromDate(_distributionDate!),
+          'changedAt': FieldValue.serverTimestamp(),
+          'changedBy': FirebaseAuth.instance.currentUser?.uid,
+        });
+      }
       if (!mounted) return;
       setState(() => _editing = false);
       ScaffoldMessenger.of(context).showSnackBar(

@@ -87,6 +87,15 @@ current location distance, available ration items and distribution date.
 Verified shop data comes from `shops/{shopCode}`, including `stock.items`,
 `distributionDate`, open status, address and contact details.
 
+## Stock and distribution history
+
+Shop owners have a History tab with stock update records, previous/current
+item quantities, distribution schedule changes and shop open/closed changes.
+The Summary tab reports update counts for today and the current month plus the
+latest quantity totals. Records are maintained in Firestore under
+`shops/{shopCode}/stockHistory` and
+`shops/{shopCode}/distributionHistory`.
+
 ## Admin dashboard
 
 Administrators require the Firebase custom claim `admin: true`. The admin
