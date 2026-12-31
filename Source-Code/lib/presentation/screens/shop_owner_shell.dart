@@ -569,64 +569,234 @@ String _formatUpdateTime(Timestamp timestamp) {
  return 'Updated $dateText at $timeText';
 }
 
-class ShopOwnerProfileScreen extends StatelessWidget {
+class ShopOwnerProfileScreen extends StatefulWidget {
   const ShopOwnerProfileScreen({super.key});
 
   @override
+  State<ShopOwnerProfileScreen> createState() =>
+      _ShopOwnerProfileScreenState();
+}
+
+class _ShopOwnerProfileScreenState
+    extends State<ShopOwnerProfileScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _addressController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _timingController = TextEditingController();
+  final _authService = AuthService();
+  bool _editing = false;
+  bool _saving = false;
+  bool _loaded = false;
+
+  @override
+  void dispose() {
+    _addressController.dispose();
+    _phoneController.dispose();
+    _timingController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveContact(
+    DocumentReference<Map<String, dynamic>> shopRef,
+  ) async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _saving = true);
+    try {
+      await shopRef.set({
+        'address': _addressController.text.trim(),
+        'contactNumber': _phoneController.text.trim(),
+        'timing': _timingController.text.trim(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      if (!mounted) return;
+      setState(() => _editing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Shop contact details updated')),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final authService = AuthService();
-    final user = authService.currentUser;
+    final user = _authService.currentUser;
+    if (user == null) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
     return Scaffold(
-      appBar: AppBar(title: const Text('Owner profile')),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AppCard(
-              child: Row(
+      appBar: AppBar(
+        title: const Text('Owner profile'),
+        actions: [
+          TextButton(
+            onPressed: () => setState(() => _editing = !_editing),
+            child: Text(_editing ? 'Cancel' : 'Edit'),
+          ),
+        ],
+      ),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance
+            .collection('shops')
+            .where('ownerUid', isEqualTo: user.uid)
+            .limit(1)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.data!.docs.isEmpty) {
+            return const Center(child: Text('No registered shop found'));
+          }
+          final shopDoc = snapshot.data!.docs.first;
+          final shop = shopDoc.data();
+          if (!_loaded) {
+            _addressController.text = shop['address'] as String? ?? '';
+            _phoneController.text =
+                shop['contactNumber'] as String? ?? '';
+            _timingController.text = shop['timing'] as String? ?? '';
+            _loaded = true;
+          }
+          final verified = shop['verificationStatus'] == 'verified';
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CircleAvatar(
-                    child: Text(
-                      (user?.displayName?.isNotEmpty == true
-                              ? user!.displayName![0]
-                              : 'S')
-                          .toUpperCase(),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  AppCard(
+                    child: Row(
                       children: [
-                        Text(
-                          user?.displayName ?? 'Shop owner',
-                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        CircleAvatar(
+                          child: Text(
+                            (user.displayName?.isNotEmpty == true
+                                    ? user.displayName![0]
+                                    : 'S')
+                                .toUpperCase(),
+                          ),
                         ),
-                        Text(
-                          user?.email ?? '',
-                          style: Theme.of(context).textTheme.bodySmall,
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                user.displayName ?? 'Shop owner',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                user.email ?? '',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    shop['shopName'] as String? ?? 'Ration shop',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w900,
+                        ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _addressController,
+                    enabled: _editing && verified,
+                    minLines: 2,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      labelText: 'Shop address',
+                      prefixIcon: Icon(Icons.location_on_outlined),
+                    ),
+                    validator: (value) =>
+                        value == null || value.trim().length < 10
+                            ? 'Enter a complete shop address'
+                            : null,
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _phoneController,
+                    enabled: _editing && verified,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Contact number',
+                      prefixIcon: Icon(Icons.phone_outlined),
+                    ),
+                    validator: (value) {
+                      final phone =
+                          value?.replaceAll(RegExp(r'\D'), '') ?? '';
+                      if (phone.length != 10) {
+                        return 'Enter a valid 10-digit contact number';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _timingController,
+                    enabled: _editing && verified,
+                    decoration: const InputDecoration(
+                      labelText: 'Working hours',
+                      hintText: '9:00 AM - 5:00 PM',
+                      prefixIcon: Icon(Icons.schedule_outlined),
+                    ),
+                    validator: (value) =>
+                        value == null || value.trim().isEmpty
+                            ? 'Working hours are required'
+                            : null,
+                  ),
+                  if (!verified) ...[
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Contact details become editable after shop verification.',
+                      style: TextStyle(color: Color(0xFFA15C00)),
+                    ),
+                  ],
+                  if (_editing && verified) ...[
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: FilledButton(
+                        onPressed:
+                            _saving ? null : () => _saveContact(shopDoc.reference),
+                        child: _saving
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Save contact details'),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        await _authService.logout();
+                      },
+                      icon: const Icon(Icons.logout),
+                      label: const Text('Log out'),
                     ),
                   ),
                 ],
               ),
             ),
-            const Spacer(),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: OutlinedButton.icon(
-                onPressed: () async {
-                  await authService.logout();
-                },
-                icon: const Icon(Icons.logout),
-                label: const Text('Log out'),
-              ),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

@@ -62,6 +62,12 @@ Verified shop owners save quantities to `shops/{shopCode}.stock` and create a
 timestamped record in `shops/{shopCode}/stockHistory`. Member screens stream
 the latest shop stock and display its date and last update time.
 
+## Shop contact information
+
+Shop detail screens provide call and Google Maps directions actions. Verified
+shop owners can update the address, phone number and working hours in their
+owner profile. Contact changes are merged into the Firestore shop document.
+
 ## Starting a new project here
 
 If this folder is empty, scaffold the app in place:

@@ -112,6 +112,7 @@ class AuthService {
       'shopCode': normalizedCode,
       'address': address,
       'contactNumber': contactNumber,
+      'timing': '9:00 AM - 5:00 PM',
       'ownerUid': user.uid,
       'ownerName': ownerName,
       'ownerEmail': email,

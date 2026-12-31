@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../widgets/app_card.dart';
 
@@ -15,6 +16,8 @@ class _Shop {
     required this.timing,
     required this.distanceKm,
     required this.isOpen,
+    required this.latitude,
+    required this.longitude,
   });
 
   final String id;
@@ -24,6 +27,8 @@ class _Shop {
   final String timing;
   final double distanceKm;
   final bool isOpen;
+  final double? latitude;
+  final double? longitude;
 }
 
 class ShopDetailsScreen extends StatefulWidget {
@@ -50,6 +55,8 @@ class _ShopDetailsScreenState extends State<ShopDetailsScreen> {
       timing: '9:00 AM - 5:00 PM',
       distanceKm: 1.2,
       isOpen: true,
+      latitude: null,
+      longitude: null,
     ),
     _Shop(
       id: 'community-market',
@@ -59,6 +66,8 @@ class _ShopDetailsScreenState extends State<ShopDetailsScreen> {
       timing: '8:30 AM - 4:30 PM',
       distanceKm: 2.4,
       isOpen: true,
+      latitude: null,
+      longitude: null,
     ),
     _Shop(
       id: 'southgate',
@@ -68,6 +77,8 @@ class _ShopDetailsScreenState extends State<ShopDetailsScreen> {
       timing: '10:00 AM - 6:00 PM',
       distanceKm: 4.1,
       isOpen: false,
+      latitude: null,
+      longitude: null,
     ),
   ];
 
@@ -154,6 +165,8 @@ class _ShopDetailsScreenState extends State<ShopDetailsScreen> {
         timing: data['timing'] as String? ?? 'Contact shop for timings',
         distanceKm: distance,
         isOpen: data['isOpen'] == true,
+        latitude: (data['latitude'] as num?)?.toDouble(),
+        longitude: (data['longitude'] as num?)?.toDouble(),
       );
     }).toList()
       ..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
@@ -445,6 +458,24 @@ class _ShopCard extends StatelessWidget {
   }
 }
 
+Future<void> _callShop(String phone) async {
+  final normalizedPhone = phone.replaceAll(RegExp(r'[^\d+]'), '');
+  await launchUrl(
+    Uri(scheme: 'tel', path: normalizedPhone),
+  );
+}
+
+Future<void> _openMap(_Shop shop) async {
+  final uri = shop.latitude != null && shop.longitude != null
+      ? Uri.parse(
+          'https://www.google.com/maps/search/?api=1&query=${shop.latitude},${shop.longitude}',
+        )
+      : Uri.parse(
+          'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(shop.address)}',
+        );
+  await launchUrl(uri, mode: LaunchMode.externalApplication);
+}
+
 class ShopDetailScreen extends StatelessWidget {
   const ShopDetailScreen({super.key, required this.shop});
 
@@ -515,14 +546,26 @@ class ShopDetailScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: FilledButton.icon(
-              onPressed: () {},
-              icon: const Icon(Icons.directions_outlined),
-              label: const Text('Get directions'),
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: shop.phone == 'Not provided'
+                      ? null
+                      : () => _callShop(shop.phone),
+                  icon: const Icon(Icons.call),
+                  label: const Text('Call shop'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () => _openMap(shop),
+                  icon: const Icon(Icons.directions_outlined),
+                  label: const Text('Directions'),
+                ),
+              ),
+            ],
           ),
         ],
       ),
