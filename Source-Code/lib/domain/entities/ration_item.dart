@@ -1,4 +1,4 @@
-enum RationStatus { healthy, low, critical }
+enum RationStatus { inStock, lowStock, outOfStock }
 
 class RationItem {
   const RationItem({

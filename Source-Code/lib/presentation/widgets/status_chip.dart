@@ -10,9 +10,9 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color) = switch (status) {
-      RationStatus.healthy => ('Healthy', const Color(0xFF176B45)),
-      RationStatus.low => ('Low', const Color(0xFFA15C00)),
-      RationStatus.critical => ('Critical', const Color(0xFFB42318)),
+      RationStatus.inStock => ('In stock', const Color(0xFF176B45)),
+      RationStatus.lowStock => ('Low stock', const Color(0xFFA15C00)),
+      RationStatus.outOfStock => ('Out of stock', const Color(0xFFB42318)),
     };
 
     return Container(

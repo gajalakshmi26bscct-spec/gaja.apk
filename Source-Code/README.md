@@ -46,6 +46,12 @@ to verified shops that include `latitude` and `longitude` fields in Firestore.
 Until location or shop coordinates are available, it uses fallback demo
 distances and still provides search and distance filtering.
 
+## Ration stock management
+
+The stock screen includes rice, wheat, sugar, toor dal, moong dal, cooking oil
+and salt. Owners save quantities in Firestore, while zero quantities display as
+out of stock and low quantities display as low stock.
+
 ## Starting a new project here
 
 If this folder is empty, scaffold the app in place:

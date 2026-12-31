@@ -68,7 +68,11 @@ class ShopManagementScreen extends StatefulWidget {
 class _ShopManagementScreenState extends State<ShopManagementScreen> {
   final _riceController = TextEditingController(text: '0');
   final _wheatController = TextEditingController(text: '0');
-  final _pulsesController = TextEditingController(text: '0');
+  final _sugarController = TextEditingController(text: '0');
+  final _toorDalController = TextEditingController(text: '0');
+  final _moongDalController = TextEditingController(text: '0');
+  final _oilController = TextEditingController(text: '0');
+  final _saltController = TextEditingController(text: '0');
   bool _saving = false;
   bool _loaded = false;
 
@@ -76,7 +80,11 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
   void dispose() {
     _riceController.dispose();
     _wheatController.dispose();
-    _pulsesController.dispose();
+    _sugarController.dispose();
+    _toorDalController.dispose();
+    _moongDalController.dispose();
+    _oilController.dispose();
+    _saltController.dispose();
     super.dispose();
   }
 
@@ -85,11 +93,26 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
   ) async {
     setState(() => _saving = true);
     try {
+      int quantity(TextEditingController controller) =>
+        (int.tryParse(controller.text.trim()) ?? 0).clamp(0, 999999).toInt();
       await shopRef.set({
         'stock': {
-          'riceKg': int.tryParse(_riceController.text.trim()) ?? 0,
-          'wheatKg': int.tryParse(_wheatController.text.trim()) ?? 0,
-          'pulsesKg': int.tryParse(_pulsesController.text.trim()) ?? 0,
+          'riceKg': quantity(_riceController),
+          'wheatKg': quantity(_wheatController),
+          'sugarKg': quantity(_sugarController),
+          'toorDalKg': quantity(_toorDalController),
+          'moongDalKg': quantity(_moongDalController),
+          'oilL': quantity(_oilController),
+          'saltKg': quantity(_saltController),
+          'items': [
+            {'name': 'Rice', 'quantity': quantity(_riceController), 'unit': 'kg'},
+            {'name': 'Wheat', 'quantity': quantity(_wheatController), 'unit': 'kg'},
+            {'name': 'Sugar', 'quantity': quantity(_sugarController), 'unit': 'kg'},
+            {'name': 'Toor Dal', 'quantity': quantity(_toorDalController), 'unit': 'kg'},
+            {'name': 'Moong Dal', 'quantity': quantity(_moongDalController), 'unit': 'kg'},
+            {'name': 'Cooking Oil', 'quantity': quantity(_oilController), 'unit': 'L'},
+            {'name': 'Salt', 'quantity': quantity(_saltController), 'unit': 'kg'},
+          ],
           'updatedAt': FieldValue.serverTimestamp(),
         },
         'updatedAt': FieldValue.serverTimestamp(),
@@ -145,7 +168,11 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
         if (!_loaded) {
           _riceController.text = (stock['riceKg'] ?? 0).toString();
           _wheatController.text = (stock['wheatKg'] ?? 0).toString();
-          _pulsesController.text = (stock['pulsesKg'] ?? 0).toString();
+          _sugarController.text = (stock['sugarKg'] ?? 0).toString();
+          _toorDalController.text = (stock['toorDalKg'] ?? 0).toString();
+          _moongDalController.text = (stock['moongDalKg'] ?? 0).toString();
+          _oilController.text = (stock['oilL'] ?? 0).toString();
+          _saltController.text = (stock['saltKg'] ?? 0).toString();
           _loaded = true;
         }
         final verified = shop['verificationStatus'] == 'verified';
@@ -256,12 +283,52 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
               ),
               const SizedBox(height: 12),
               TextField(
-                controller: _pulsesController,
+                controller: _sugarController,
                 enabled: verified,
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
-                  labelText: 'Pulses available (kg)',
+                  labelText: 'Sugar available (kg)',
+                  prefixIcon: Icon(Icons.icecream_outlined),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _toorDalController,
+                enabled: verified,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Toor dal available (kg)',
                   prefixIcon: Icon(Icons.circle_outlined),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _moongDalController,
+                enabled: verified,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Moong dal available (kg)',
+                  prefixIcon: Icon(Icons.circle_outlined),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _oilController,
+                enabled: verified,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Cooking oil available (L)',
+                  prefixIcon: Icon(Icons.opacity_outlined),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _saltController,
+                enabled: verified,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Salt available (kg)',
+                  prefixIcon: Icon(Icons.dining_outlined),
                 ),
               ),
               const SizedBox(height: 18),

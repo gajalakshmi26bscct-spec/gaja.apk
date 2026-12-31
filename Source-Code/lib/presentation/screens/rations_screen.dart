@@ -1,40 +1,82 @@
 import 'package:flutter/material.dart';
 
 import '../../data/repositories/ration_repository.dart';
+import '../../domain/entities/ration_item.dart';
 import '../widgets/app_card.dart';
 import '../widgets/status_chip.dart';
 
-class RationsScreen extends StatelessWidget {
+class RationsScreen extends StatefulWidget {
   const RationsScreen({super.key});
 
   @override
+  State<RationsScreen> createState() => _RationsScreenState();
+}
+
+class _RationsScreenState extends State<RationsScreen> {
+  final _searchController = TextEditingController();
+  String _filter = 'All';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final items = const RationRepository().items;
+    final allItems = const RationRepository().items;
+    final query = _searchController.text.trim().toLowerCase();
+    final items = allItems.where((item) {
+      final matchesQuery =
+          query.isEmpty || item.name.toLowerCase().contains(query);
+      final matchesFilter = _filter == 'All' ||
+          (_filter == 'In stock' && item.status != RationStatus.outOfStock) ||
+          (_filter == 'Out of stock' &&
+              item.status == RationStatus.outOfStock);
+      return matchesQuery && matchesFilter;
+    }).toList();
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ration inventory'),
-        actions: [
-          IconButton(
-            tooltip: 'Add ration',
-            onPressed: () => _showAddSheet(context),
-            icon: const Icon(Icons.add_circle_outline),
-          ),
-        ],
+        title: const Text('Ration stock'),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
           TextField(
+            controller: _searchController,
+            onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               hintText: 'Search ration items',
               prefixIcon: const Icon(Icons.search),
-              suffixIcon: const Icon(Icons.tune),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: ['All', 'In stock', 'Out of stock']
+                  .map(
+                    (filter) => Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterChip(
+                        selected: _filter == filter,
+                        label: Text(filter),
+                        onSelected: (_) =>
+                            setState(() => _filter = filter),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (items.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 60),
+              child: Center(child: Text('No ration items found')),
+            )
+          else
           ...items.map((item) => Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: AppCard(
@@ -42,7 +84,10 @@ class RationsScreen extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                        child: Icon(Icons.inventory_2_outlined, color: Theme.of(context).colorScheme.primary),
+                        child: Icon(
+                          _itemIcon(item.name),
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -57,7 +102,12 @@ class RationsScreen extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text('${item.quantity} ${item.unit}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                          Text(
+                            item.quantity == 0
+                                ? 'Unavailable'
+                                : '${item.quantity} ${item.unit}',
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
                           const SizedBox(height: 6),
                           StatusChip(item.status),
                         ],
@@ -71,26 +121,14 @@ class RationsScreen extends StatelessWidget {
     );
   }
 
-  void _showAddSheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => const Padding(
-        padding: EdgeInsets.fromLTRB(20, 8, 20, 30),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Add ration item', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-            SizedBox(height: 16),
-            TextField(decoration: InputDecoration(labelText: 'Item name')),
-            SizedBox(height: 12),
-            TextField(decoration: InputDecoration(labelText: 'Quantity')),
-            SizedBox(height: 18),
-            SizedBox(width: double.infinity, child: FilledButton(onPressed: null, child: Text('Save item'))),
-          ],
-        ),
-      ),
-    );
+  IconData _itemIcon(String name) {
+    final normalized = name.toLowerCase();
+    if (normalized.contains('rice')) return Icons.rice_bowl_outlined;
+    if (normalized.contains('wheat')) return Icons.breakfast_dining_outlined;
+    if (normalized.contains('sugar')) return Icons.icecream_outlined;
+    if (normalized.contains('dal')) return Icons.circle_outlined;
+    if (normalized.contains('oil')) return Icons.opacity_outlined;
+    if (normalized.contains('salt')) return Icons.dining_outlined;
+    return Icons.inventory_2_outlined;
   }
 }
