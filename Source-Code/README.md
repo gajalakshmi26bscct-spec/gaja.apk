@@ -68,6 +68,18 @@ Shop detail screens provide call and Google Maps directions actions. Verified
 shop owners can update the address, phone number and working hours in their
 owner profile. Contact changes are merged into the Firestore shop document.
 
+## Firebase Cloud Messaging
+
+Notification permission is requested after sign-in and the FCM device token is
+saved to `users/{uid}.fcmToken`. Foreground messages use an in-app snackbar,
+and background messages use the FCM background handler.
+
+Stock and distribution events also create read-state notifications under
+`users/{uid}/notifications`. For device push delivery, configure an authenticated
+Firebase Cloud Function or admin server to listen for stock/distribution changes
+and send messages to the saved FCM token. Deploy the notification entries and
+Firestore rules before testing.
+
 ## Starting a new project here
 
 If this folder is empty, scaffold the app in place:

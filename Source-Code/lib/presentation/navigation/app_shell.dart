@@ -7,6 +7,7 @@ import '../screens/family_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/rations_screen.dart';
 import '../screens/login_screen.dart';
+import '../../data/services/auth_service.dart';
 import '../screens/distribution_schedule_screen.dart';
 import '../screens/shop_details_screen.dart';
 
@@ -25,6 +26,7 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     _authStateChanges = FirebaseAuth.instance.authStateChanges();
+    AuthService().registerPushNotifications().catchError((_) {});
   }
 
   @override

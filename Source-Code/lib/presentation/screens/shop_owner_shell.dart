@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/services/auth_service.dart';
+import '../../data/services/notification_service.dart';
 import '../widgets/app_card.dart';
 import 'login_screen.dart';
 
@@ -67,6 +68,18 @@ class ShopManagementScreen extends StatefulWidget {
 
 int quantityValue(TextEditingController controller) =>
     int.tryParse(controller.text.trim()) ?? 0;
+
+String _stockKey(String name) {
+  final normalized = name.toLowerCase();
+  if (normalized.contains('rice')) return 'rice';
+  if (normalized.contains('wheat')) return 'wheat';
+  if (normalized.contains('sugar')) return 'sugar';
+  if (normalized.contains('toor')) return 'toorDal';
+  if (normalized.contains('moong')) return 'moongDal';
+  if (normalized.contains('oil')) return 'oil';
+  if (normalized.contains('salt')) return 'salt';
+  return normalized;
+}
 
 class _ShopManagementScreenState extends State<ShopManagementScreen> {
   final _riceController = TextEditingController(text: '0');
@@ -170,6 +183,23 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
         'updatedBy': FirebaseAuth.instance.currentUser?.uid,
       });
       await batch.commit();
+      if (changedItemKeys.isNotEmpty) {
+        final availableNames = items
+            .where((item) =>
+                (item['quantity'] as int) > 0 &&
+                changedItemKeys.contains(_stockKey(item['name'] as String)))
+            .map((item) => item['name'])
+            .toList();
+        if (availableNames.isNotEmpty) {
+          await NotificationService().notifySelectedShopMembers(
+            shopId: shopRef.id,
+            title: 'Ration items available again',
+            message:
+                '${availableNames.join(', ')} is now available at this ration shop.',
+            type: 'stock_available',
+          );
+        }
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Stock availability updated')),
@@ -349,10 +379,26 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
                     Switch(
                       value: isOpen,
                       onChanged: verified
-                          ? (value) => shopDoc.reference.set(
-                                {'isOpen': value},
+                          ? (value) async {
+                              await shopDoc.reference.set(
+                                {
+                                  'isOpen': value,
+                                  'updatedAt':
+                                      FieldValue.serverTimestamp(),
+                                },
                                 SetOptions(merge: true),
-                              )
+                              );
+                              if (value) {
+                                await NotificationService()
+                                    .notifySelectedShopMembers(
+                                  shopId: shopDoc.id,
+                                  title: 'Distribution update',
+                                  message:
+                                      '${shop['shopName'] ?? 'The ration shop'} is now open for distribution.',
+                                  type: 'distribution',
+                                );
+                              }
+                            }
                           : null,
                     ),
                   ],

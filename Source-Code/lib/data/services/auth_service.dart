@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 class AuthService {
   AuthService({
@@ -178,5 +179,39 @@ class AuthService {
 
   Future<void> sendPasswordReset(String email) {
     return _auth.sendPasswordResetEmail(email: email);
+  }
+
+  Future<String?> registerPushNotifications() async {
+    final messaging = FirebaseMessaging.instance;
+    await messaging.requestPermission(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+    final token = await messaging.getToken();
+    final user = _auth.currentUser;
+    if (token != null && user != null) {
+      await _firestore
+          .collection('users')
+          .doc(user.uid)
+          .set({
+        'fcmToken': token,
+        'notificationsEnabled': true,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    }
+    return token;
+  }
+
+  Future<void> disablePushNotifications() async {
+    final user = _auth.currentUser;
+    if (user != null) {
+      await FirebaseMessaging.instance.deleteToken();
+      await _firestore.collection('users').doc(user.uid).set({
+        'fcmToken': FieldValue.delete(),
+        'notificationsEnabled': false,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    }
   }
 }
