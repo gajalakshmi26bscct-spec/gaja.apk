@@ -39,6 +39,13 @@ Registration creates a `shops/{shopCode}` document with
 after an administrator verifies the shop and changes that status to
 `verified`. Verified owners can update shop open status and stock quantities.
 
+## Nearby shop location
+
+The shop directory requests Android location permission and calculates distance
+to verified shops that include `latitude` and `longitude` fields in Firestore.
+Until location or shop coordinates are available, it uses fallback demo
+distances and still provides search and distance filtering.
+
 ## Starting a new project here
 
 If this folder is empty, scaffold the app in place:
