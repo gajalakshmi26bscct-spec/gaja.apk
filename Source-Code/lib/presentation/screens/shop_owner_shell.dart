@@ -98,33 +98,74 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
     try {
       int quantity(TextEditingController controller) =>
         (int.tryParse(controller.text.trim()) ?? 0).clamp(0, 999999).toInt();
+      final existing = await shopRef.get();
+      final existingStock =
+          existing.data()?['stock'] as Map<String, dynamic>? ?? {};
+      final existingTimestamps = Map<String, dynamic>.from(
+        existingStock['itemUpdatedAt'] as Map<String, dynamic>? ?? {},
+      );
+
+      final rice = quantity(_riceController);
+      final wheat = quantity(_wheatController);
+      final sugar = quantity(_sugarController);
+      final toorDal = quantity(_toorDalController);
+      final moongDal = quantity(_moongDalController);
+      final oil = quantity(_oilController);
+      final salt = quantity(_saltController);
       final items = [
-        {'name': 'Rice', 'quantity': quantity(_riceController), 'unit': 'kg'},
-        {'name': 'Wheat', 'quantity': quantity(_wheatController), 'unit': 'kg'},
-        {'name': 'Sugar', 'quantity': quantity(_sugarController), 'unit': 'kg'},
-        {'name': 'Toor Dal', 'quantity': quantity(_toorDalController), 'unit': 'kg'},
-        {'name': 'Moong Dal', 'quantity': quantity(_moongDalController), 'unit': 'kg'},
-        {'name': 'Cooking Oil', 'quantity': quantity(_oilController), 'unit': 'L'},
-        {'name': 'Salt', 'quantity': quantity(_saltController), 'unit': 'kg'},
+        {'name': 'Rice', 'quantity': rice, 'unit': 'kg'},
+        {'name': 'Wheat', 'quantity': wheat, 'unit': 'kg'},
+        {'name': 'Sugar', 'quantity': sugar, 'unit': 'kg'},
+        {'name': 'Toor Dal', 'quantity': toorDal, 'unit': 'kg'},
+        {'name': 'Moong Dal', 'quantity': moongDal, 'unit': 'kg'},
+        {'name': 'Cooking Oil', 'quantity': oil, 'unit': 'L'},
+        {'name': 'Salt', 'quantity': salt, 'unit': 'kg'},
       ];
       final now = FieldValue.serverTimestamp();
+      final currentQuantities = {
+        'rice': existingStock['riceKg'] as num?,
+        'wheat': existingStock['wheatKg'] as num?,
+        'sugar': existingStock['sugarKg'] as num?,
+        'toorDal': existingStock['toorDalKg'] as num?,
+        'moongDal': existingStock['moongDalKg'] as num?,
+        'oil': existingStock['oilL'] as num?,
+        'salt': existingStock['saltKg'] as num?,
+      };
+      final nextQuantities = {
+        'rice': rice,
+        'wheat': wheat,
+        'sugar': sugar,
+        'toorDal': toorDal,
+        'moongDal': moongDal,
+        'oil': oil,
+        'salt': salt,
+      };
+      final changedItemKeys = <String>{};
+      for (final entry in nextQuantities.entries) {
+        if (currentQuantities[entry.key]?.toInt() != entry.value) {
+          changedItemKeys.add(entry.key);
+          existingTimestamps[entry.key] = now;
+        }
+      }
       final batch = FirebaseFirestore.instance.batch();
       batch.set(shopRef, {
         'stock': {
-          'riceKg': quantity(_riceController),
-          'wheatKg': quantity(_wheatController),
-          'sugarKg': quantity(_sugarController),
-          'toorDalKg': quantity(_toorDalController),
-          'moongDalKg': quantity(_moongDalController),
-          'oilL': quantity(_oilController),
-          'saltKg': quantity(_saltController),
+          'riceKg': rice,
+          'wheatKg': wheat,
+          'sugarKg': sugar,
+          'toorDalKg': toorDal,
+          'moongDalKg': moongDal,
+          'oilL': oil,
+          'saltKg': salt,
           'items': items,
+          'itemUpdatedAt': existingTimestamps,
           'updatedAt': now,
         },
         'updatedAt': now,
       }, SetOptions(merge: true));
       batch.set(shopRef.collection('stockHistory').doc(), {
         'items': items,
+        'changedItemKeys': changedItemKeys.toList(),
         'updatedAt': now,
         'updatedBy': FirebaseAuth.instance.currentUser?.uid,
       });

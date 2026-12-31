@@ -7,6 +7,7 @@ class RationItem {
     required this.quantity,
     required this.unit,
     required this.status,
+    this.updatedAt,
   });
 
   final String name;
@@ -14,4 +15,5 @@ class RationItem {
   final int quantity;
   final String unit;
   final RationStatus status;
+  final DateTime? updatedAt;
 }

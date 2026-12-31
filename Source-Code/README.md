@@ -52,6 +52,10 @@ The stock screen includes rice, wheat, sugar, toor dal, moong dal, cooking oil
 and salt. Owners save quantities in Firestore, while zero quantities display as
 out of stock and low quantities display as low stock.
 
+Every ration item displays its own last modification date and time. Information
+older than 24 hours is marked outdated. Owners preserve unchanged item
+timestamps, while changed items receive a new server timestamp.
+
 ## Stock update history
 
 Verified shop owners save quantities to `shops/{shopCode}.stock` and create a

@@ -72,10 +72,14 @@ class _RationsScreenState extends State<RationsScreen> {
 
   List<RationItem> _itemsFromStock(Map<String, dynamic> stock) {
     final rawItems = stock['items'] as List<dynamic>? ?? [];
+    final itemTimestamps =
+        stock['itemUpdatedAt'] as Map<String, dynamic>? ?? {};
     if (rawItems.isNotEmpty) {
       return rawItems.map((raw) {
         final item = raw as Map<String, dynamic>;
         final quantity = (item['quantity'] as num?)?.toInt() ?? 0;
+        final key = _itemKey(item['name'] as String? ?? '');
+        final timestamp = itemTimestamps[key] as Timestamp?;
         final status = quantity == 0
             ? RationStatus.outOfStock
             : quantity <= 5
@@ -87,6 +91,7 @@ class _RationsScreenState extends State<RationsScreen> {
           quantity: quantity,
           unit: item['unit'] as String? ?? 'kg',
           status: status,
+          updatedAt: timestamp?.toDate(),
         );
       }).toList();
     }
@@ -97,6 +102,17 @@ class _RationsScreenState extends State<RationsScreen> {
     List<RationItem> allItems,
     Timestamp? updatedAt,
   ) {
+    allItems = allItems.map((item) {
+      if (item.updatedAt != null || updatedAt == null) return item;
+      return RationItem(
+        name: item.name,
+        category: item.category,
+        quantity: item.quantity,
+        unit: item.unit,
+        status: item.status,
+        updatedAt: updatedAt.toDate(),
+      );
+    }).toList();
     final query = _searchController.text.trim().toLowerCase();
     final items = allItems.where((item) {
       final matchesQuery =
@@ -204,6 +220,31 @@ class _RationsScreenState extends State<RationsScreen> {
                             item.category,
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
+                          if (item.updatedAt != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              _isOutdated(item.updatedAt!)
+                                  ? 'Outdated - Updated ${_formatItemTime(item.updatedAt!)}'
+                                  : 'Updated ${_formatItemTime(item.updatedAt!)}',
+                              style: TextStyle(
+                                color: _isOutdated(item.updatedAt!)
+                                    ? const Color(0xFFB42318)
+                                    : const Color(0xFF557164),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ] else ...[
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Outdated - Update time unavailable',
+                              style: TextStyle(
+                                color: Color(0xFFB42318),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -238,6 +279,29 @@ class _RationsScreenState extends State<RationsScreen> {
     final timeText =
         '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
     return 'Latest stock update: $dateText at $timeText';
+  }
+
+  bool _isOutdated(DateTime timestamp) =>
+      DateTime.now().difference(timestamp) > const Duration(hours: 24);
+
+  String _formatItemTime(DateTime timestamp) {
+    final dateText =
+        '${timestamp.day.toString().padLeft(2, '0')}/${timestamp.month.toString().padLeft(2, '0')}/${timestamp.year}';
+    final timeText =
+        '${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}';
+    return '$dateText at $timeText';
+  }
+
+  String _itemKey(String name) {
+    final normalized = name.toLowerCase();
+    if (normalized.contains('rice')) return 'rice';
+    if (normalized.contains('wheat')) return 'wheat';
+    if (normalized.contains('sugar')) return 'sugar';
+    if (normalized.contains('toor')) return 'toorDal';
+    if (normalized.contains('moong')) return 'moongDal';
+    if (normalized.contains('oil')) return 'oil';
+    if (normalized.contains('salt')) return 'salt';
+    return normalized.replaceAll(RegExp(r'[^a-z0-9]'), '');
   }
 
   IconData _itemIcon(String name) {
